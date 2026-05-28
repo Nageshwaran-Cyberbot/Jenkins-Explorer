@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Jenkins Explorer</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            opacity: 0.9;
+            font-size: 1.1em;
+        }
+
+        .content {
+            display: grid;
+            grid-template-columns: 1fr 2fr;
+            gap: 20px;
+            padding: 30px;
+        }
+
+        .sidebar {
+            background: #f5f5f5;
+            border-radius: 8px;
+            padding: 20px;
+            height: fit-content;
+        }
+
+        .sidebar h2 {
+            color: #333;
+            margin-bottom: 15px;
+            font-size: 1.3em;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 5px;
+            color: #555;
+            font-weight: 500;
+            font-size: 0.9em;
+        }
+
+        input[type="text"],
+        input[type="password"],
+        select {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 0.9em;
+            transition: border-color 0.3s;
+        }
+
+        input[type="text"]:focus,
+        input[type="password"]:focus,
+        select:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .button-group {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+            flex-wrap: wrap;
+        }
+
+        button {
+            flex: 1;
+            padding: 10px 15px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s;
+            min-width: 120px;
+        }
+
+        button:hover {
+            background: #5568d3;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.3);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        button.secondary {
+            background: #764ba2;
+        }
+
+        button.secondary:hover {
+            background: #63408a;
+        }
+
+        .main {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            border-bottom: 2px solid #eee;
+        }
+
+        .tab-btn {
+            padding: 10px 20px;
+            background: transparent;
+            color: #666;
+            border: none;
+            cursor: pointer;
+            font-weight: 600;
+            border-bottom: 3px solid transparent;
+            margin-bottom: -2px;
+            transition: all 0.3s;
+        }
+
+        .tab-btn.active {
+            color: #667eea;
+            border-bottom-color: #667eea;
+        }
+
+        .tab-btn:hover {
+            color: #667eea;
+            background: transparent;
+            transform: none;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .output {
+            background: #f5f5f5;
+            border-radius: 8px;
+            padding: 20px;
+            border-left: 4px solid #667eea;
+            max-height: 500px;
+            overflow-y: auto;
+            font-family: 'Monaco', 'Courier New', monospace;
+            font-size: 0.85em;
+            line-height: 1.6;
+            color: #333;
+        }
+
+        .output.error {
+            background: #fee;
+            border-left-color: #e74c3c;
+            color: #c0392b;
+        }
+
+        .output.success {
+            background: #efe;
+            border-left-color: #27ae60;
+            color: #27ae60;
+        }
+
+        .output-header {
+            font-weight: bold;
+            color: #667eea;
+            margin-bottom: 10px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #ddd;
+        }
+
+        .status {
+            display: inline-block;
+            padding: 5px 10px;
+            border-radius: 4px;
+            font-size: 0.8em;
+            font-weight: bold;
+            margin-top: 10px;
+        }
+
+        .status.connected {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .status.disconnected {
+            background: #f8d7da;
+            color: #721c24;
+        }
+
+        .status.loading {
+            background: #d1ecf1;
+            color: #0c5460;
+        }
+
+        .job-item {
+            background: white;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            padding: 15px;
+            margin-bottom: 10px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .job-item:hover {
+            background: #f9f9f9;
+            border-color: #667eea;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+
+        .job-name {
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 5px;
+        }
+
+        .job-detail {
+            font-size: 0.85em;
+            color: #666;
+            margin: 3px 0;
+        }
+
+        .build-status {
+            display: inline-block;
+            padding: 3px 8px;
+            border-radius: 3px;
+            font-size: 0.75em;
+            font-weight: bold;
+        }
+
+        .build-status.success {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .build-status.failure {
+            background: #f8d7da;
+            color: #721c24;
+        }
+
+        .build-status.building {
+            background: #cce5ff;
+            color: #004085;
+        }
+
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #667eea;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        @media (max-width: 768px) {
+            .content {
+                grid-template-columns: 1fr;
+            }
+
+            .header h1 {
+                font-size: 1.8em;
+            }
+
+            .button-group {
+                flex-direction: column;
+            }
+
+            button {
+                min-width: auto;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🚀 Jenkins Explorer</h1>
+            <p>Test and explore your Jenkins instance with ease</p>
+        </div>
+
+        <div class="content">
+            <div class="sidebar">
+                <h2>Connection</h2>
+
+                <div class="form-group">
+                    <label for="jenkinsUrl">Jenkins URL</label>
+                    <input type="text" id="jenkinsUrl" placeholder="http://localhost:8080" value="http://localhost:8080">
+                </div>
+
+                <div class="form-group">
+                    <label for="username">Username (optional)</label>
+                    <input type="text" id="username" placeholder="admin">
+                </div>
+
+                <div class="form-group">
+                    <label for="token">API Token (optional)</label>
+                    <input type="password" id="token" placeholder="Your API token">
+                </div>
+
+                <div class="button-group">
+                    <button onclick="testConnection()">Test Connection</button>
+                </div>
+
+                <div id="connectionStatus" class="status disconnected">
+                    ⚫ Not Connected
+                </div>
+
+                <hr style="margin: 20px 0; border: none; border-top: 1px solid #ddd;">
+
+                <h2>Quick Actions</h2>
+
+                <div class="button-group">
+                    <button onclick="switchTab('jobs')">Get Jobs</button>
+                    <button class="secondary" onclick="switchTab('builds')">Get Builds</button>
+                </div>
+
+                <div class="button-group">
+                    <button onclick="switchTab('system')">System Info</button>
+                    <button class="secondary" onclick="switchTab('queue')">Queue</button>
+                </div>
+            </div>
+
+            <div class="main">
+                <div class="tabs">
+                    <button class="tab-btn active" onclick="switchTab('jobs')">📋 Jobs</button>
+                    <button class="tab-btn" onclick="switchTab('builds')">📊 Builds</button>
+                    <button class="tab-btn" onclick="switchTab('system')">⚙️ System</button>
+                    <button class="tab-btn" onclick="switchTab('queue')">⏳ Queue</button>
+                    <button class="tab-btn" onclick="switchTab('raw')">🔧 Raw API</button>
+                </div>
+
+                <div id="jobs" class="tab-content active">
+                    <div class="output" id="jobsOutput">
+                        <div class="output-header">Jobs List</div>
+                        <p>Click "Get Jobs" to load all jobs from your Jenkins instance</p>
+                    </div>
+                </div>
+
+                <div id="builds" class="tab-content">
+                    <div class="form-group">
+                        <label for="jobName">Job Name</label>
+                        <input type="text" id="jobName" placeholder="Enter job name">
+                    </div>
+                    <button onclick="getBuilds()">Fetch Builds</button>
+                    <div class="output" id="buildsOutput" style="margin-top: 15px;">
+                        <div class="output-header">Builds</div>
+                        <p>Enter a job name and click "Fetch Builds" to see build history</p>
+                    </div>
+                </div>
+
+                <div id="system" class="tab-content">
+                    <div class="output" id="systemOutput">
+                        <div class="output-header">System Information</div>
+                        <p>Click the System Info button to load Jenkins system information</p>
+                    </div>
+                </div>
+
+                <div id="queue" class="tab-content">
+                    <div class="output" id="queueOutput">
+                        <div class="output-header">Build Queue</div>
+                        <p>Click the Queue button to view pending builds</p>
+                    </div>
+                </div>
+
+                <div id="raw" class="tab-content">
+                    <div class="form-group">
+                        <label for="apiPath">API Path</label>
+                        <input type="text" id="apiPath" placeholder="/api/json" value="/api/json">
+                    </div>
+                    <button onclick="callRawAPI()">Call API</button>
+                    <div class="output" id="rawOutput" style="margin-top: 15px;">
+                        <div class="output-header">Raw API Response</div>
+                        <p>Enter an API path and click "Call API" to make direct API calls</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function getAuth() {
+            const username = document.getElementById('username').value;
+            const token = document.getElementById('token').value;
+
+            if (username && token) {
+                return {
+                    headers: {
+                        'Authorization': 'Basic ' + btoa(username + ':' + token)
+                    }
+                };
+            }
+            return {};
+        }
+
+        function getJenkinsUrl() {
+            let url = document.getElementById('jenkinsUrl').value;
+            if (!url.startsWith('http')) {
+                url = 'http://' + url;
+            }
+            return url.replace(/\/$/, '');
+        }
+
+        async function testConnection() {
+            const output = document.getElementById('jobsOutput');
+            const status = document.getElementById('connectionStatus');
+
+            output.innerHTML = '<div class="loading"></div> Testing connection...';
+
+            try {
+                const url = getJenkinsUrl() + '/api/json';
+                const response = await fetch(url, getAuth());
+
+                if (response.ok) {
+                    const data = await response.json();
+                    status.className = 'status connected';
+                    status.textContent = '🟢 Connected';
+                    output.className = 'output success';
+                    output.innerHTML = '<div class="output-header">✓ Connection Successful</div>' +
+                        '<pre>' + JSON.stringify(data, null, 2).substring(0, 500) + '...</pre>';
+                } else {
+                    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                }
+            } catch (error) {
+                status.className = 'status disconnected';
+                status.textContent = '🔴 Connection Failed';
+                output.className = 'output error';
+                output.innerHTML = '<div class="output-header">✗ Connection Error</div>' +
+                    '<pre>' + error.message + '</pre>';
+            }
+        }
+
+        async function getJobs() {
+            const output = document.getElementById('jobsOutput');
+            output.innerHTML = '<div class="loading"></div> Loading jobs...';
+
+            try {
+                const url = getJenkinsUrl() + '/api/json?tree=jobs[name,url,color,description,lastBuild[number,result,timestamp]]';
+                const response = await fetch(url, getAuth());
+
+                if (!response.ok) throw new Error(`HTTP ${response.status}`);
+
+                const data = await response.json();
+                const jobs = data.jobs || [];
+
+                if (jobs.length === 0) {
+                    output.innerHTML = '<div class="output-header">Jobs List</div><p>No jobs found</p>';
+                    return;
+                }
+
+                let html = '<div class="output-header">Found ' + jobs.length + ' Job(s)</div>';
+                jobs.forEach(job => {
+                    const lastBuild = job.lastBuild ? `#${job.lastBuild.number}` : 'Never';
+                    const status = job.color.includes('blue') ? 'success' : job.color.includes('red') ? 'failure' : 'building';
+
+                    html += '<div class="job-item">' +
+                        '<div class="job-name">' + escapeHtml(job.name) + '</div>' +
+                        '<div class="job-detail">🔗 <a href="' + escapeHtml(job.url) + '" target="_blank">View</a></div>' +
+                        '<div class="job-detail">📊 Last Build: ' + lastBuild + '</div>' +
+                        '<div class="job-detail">📝 ' + (job.description || 'No description') + '</div>' +
+                        '<span class="build-status ' + status + '">' + job.color + '</span>' +
+                        '</div>';
+                });
+
+                output.innerHTML = html;
+            } catch (error) {
+                output.className = 'output error';
+                output.innerHTML = '<div class="output-header">✗ Error</div><pre>' + error.message + '</pre>';
+            }
+        }
+
+        async function getBuilds() {
+            const jobName = document.getElementById('jobName').value;
+            const output = document.getElementById('buildsOutput');
+
+            if (!jobName) {
+                output.innerHTML = '<div class="output-header">⚠️ Error</div><p>Please enter a job name</p>';
+                return;
+            }
+
+            output.innerHTML = '<div class="loading"></div> Loading builds...';
+
+            try {
+                const url = getJenkinsUrl() + '/job/' + encodeURIComponent(jobName) + '/api/json?tree=builds[number,result,timestamp,duration,description]&depth=1';
+                const response = await fetch(url, getAuth());
+
+                if (!response.ok) throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+
+                const data = await response.json();
+                const builds = data.builds || [];
+
+                let html = '<div class="output-header">Builds for "' + escapeHtml(jobName) + '" (' + builds.length + ')</div>';
+
+                if (builds.length === 0) {
+                    html += '<p>No builds found</p>';
+                } else {
+                    builds.slice(0, 10).forEach(build => {
+                        const date = new Date(build.timestamp).toLocaleString();
+                        const duration = (build.duration / 1000).toFixed(1) + 's';
+                        const status = build.result ? build.result.toLowerCase() : 'building';
+
+                        html += '<div class="job-item">' +
+                            '<div class="job-name">Build #' + build.number + '</div>' +
+                            '<div class="job-detail">⏰ ' + date + '</div>' +
+                            '<div class="job-detail">⏱️ Duration: ' + duration + '</div>' +
+                            '<span class="build-status ' + status + '">' + (build.result || 'BUILDING') + '</span>' +
+                            '</div>';
+                    });
+                }
+
+                output.innerHTML = html;
+            } catch (error) {
+                output.className = 'output error';
+                output.innerHTML = '<div class="output-header">✗ Error</div><pre>' + error.message + '</pre>';
+            }
+        }
+
+        async function getSystemInfo() {
+            const output = document.getElementById('systemOutput');
+            output.innerHTML = '<div class="loading"></div> Loading system info...';
+
+            try {
+                const url = getJenkinsUrl() + '/api/json';
+                const response = await fetch(url, getAuth());
+
+                if (!response.ok) throw new Error(`HTTP ${response.status}`);
+
+                const data = await response.json();
+                const info = {
+                    'Jenkins Version': data.version || 'N/A',
+                    'Total Jobs': data.jobs?.length || 0,
+                    'Nodes': data.computer?.length || 0,
+                    'Description': data.description || 'No description'
+                };
+
+                let html = '<div class="output-header">System Information</div>';
+                html += '<pre>' + JSON.stringify(info, null, 2) + '</pre>';
+
+                output.innerHTML = html;
+            } catch (error) {
+                output.className = 'output error';
+                output.innerHTML = '<div class="output-header">✗ Error</div><pre>' + error.message + '</pre>';
+            }
+        }
+
+        async function getQueue() {
+            const output = document.getElementById('queueOutput');
+            output.innerHTML = '<div class="loading"></div> Loading queue...';
+
+            try {
+                const url = getJenkinsUrl() + '/queue/api/json';
+                const response = await fetch(url, getAuth());
+
+                if (!response.ok) throw new Error(`HTTP ${response.status}`);
+
+                const data = await response.json();
+                const items = data.items || [];
+
+                let html = '<div class="output-header">Build Queue (' + items.length + ' item(s))</div>';
+
+                if (items.length === 0) {
+                    html += '<p>Queue is empty</p>';
+                } else {
+                    items.forEach(item => {
+                        html += '<div class="job-item">' +
+                            '<div class="job-name">' + escapeHtml(item.task.name) + '</div>' +
+                            '<div class="job-detail">ID: ' + item.id + '</div>' +
+                            '<div class="job-detail">In Queue: ' + new Date(item.inQueueSince).toLocaleString() + '</div>' +
+                            '</div>';
+                    });
+                }
+
+                output.innerHTML = html;
+            } catch (error) {
+                output.className = 'output error';
+                output.innerHTML = '<div class="output-header">✗ Error</div><pre>' + error.message + '</pre>';
+            }
+        }
+
+        async function callRawAPI() {
+            const apiPath = document.getElementById('apiPath').value || '/api/json';
+            const output = document.getElementById('rawOutput');
+
+            output.innerHTML = '<div class="loading"></div> Calling API...';
+
+            try {
+                const url = getJenkinsUrl() + apiPath;
+                const response = await fetch(url, getAuth());
+
+                if (!response.ok) throw new Error(`HTTP ${response.status}`);
+
+                const data = await response.json();
+                output.className = 'output success';
+                output.innerHTML = '<div class="output-header">✓ Response from ' + escapeHtml(apiPath) + '</div>' +
+                    '<pre>' + JSON.stringify(data, null, 2) + '</pre>';
+            } catch (error) {
+                output.className = 'output error';
+                output.innerHTML = '<div class="output-header">✗ Error</div><pre>' + error.message + '</pre>';
+            }
+        }
+
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+            document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+
+            document.getElementById(tabName)?.classList.add('active');
+            event.target.classList.add('active');
+
+            if (tabName === 'jobs') getJobs();
+            else if (tabName === 'system') getSystemInfo();
+            else if (tabName === 'queue') getQueue();
+        }
+
+        function escapeHtml(text) {
+            const map = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' };
+            return text.replace(/[&<>"']/g, m => map[m]);
+        }
+    </script>
+</body>
+</html>
